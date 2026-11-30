@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>First Foods Tracker</title>
+<style>
+:root{--bg:#eef5f4;--cd:#fff;--tx:#17282a;--mu:#43595b;--ac:#14606a;--on:#fff;--bd:#b4c9c8;--ok:#e0f1e6;--wn:#fff1c7;--er:#fcdcd8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101a1b;--cd:#192627;--tx:#e8f2f1;--mu:#b0c5c4;--ac:#6cc7d1;--on:#07191b;--bd:#3b5456;--ok:#1b3a2a;--wn:#3d3513;--er:#4b2420;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101a1b;--cd:#192627;--tx:#e8f2f1;--mu:#b0c5c4;--ac:#6cc7d1;--on:#07191b;--bd:#3b5456;--ok:#1b3a2a;--wn:#3d3513;--er:#4b2420;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:12px}
+h1{font-size:1.45rem;margin:.3em 0}h2{font-size:1.2rem;margin:.2em 0 .5em}h3{font-size:1.05rem;margin:.2em 0}
+a{color:var(--ac)}
+.card{background:var(--cd);border:1px solid var(--bd);border-radius:14px;padding:14px;margin:12px 0}
+.ok{background:var(--ok)}.wn{background:var(--wn)}.er{background:var(--er)}
+.tier{border-left:6px solid var(--ac);border-radius:10px;padding:10px 12px;margin:8px 0}
+.tier.er{border-left-color:#c0392b}.tier.wn{border-left-color:#c58a00}
+.disc{font-size:.85rem;border:2px solid var(--bd);border-radius:10px;padding:8px 10px;background:var(--wn)}
+.m{color:var(--mu)}
+button,select,input,textarea{font:inherit;color:var(--tx);min-height:44px;border-radius:10px;border:1.5px solid var(--bd);background:var(--cd);padding:6px 10px}
+button{cursor:pointer;font-weight:600}
+button.p,nav button[aria-selected="true"]{background:var(--ac);color:var(--on);border-color:var(--ac)}
+input[type=checkbox],input[type=radio]{min-height:auto;width:26px;height:26px;accent-color:var(--ac);vertical-align:middle;margin-right:6px}
+label{display:block;margin:6px 0}
+input[type=text],input:not([type]),input[type=date],input[type=time],input[type=number],textarea{width:100%}
+fieldset{border:1px solid var(--bd);border-radius:10px;margin:8px 0}
+nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin:10px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>label{margin:0;flex:1 1 140px}
+.f{border-top:1px solid var(--bd);padding-top:10px;margin-top:10px}
+.sum{white-space:pre-wrap}
+.sr{position:absolute;left:-9999px}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+@media print{nav,button,.np{display:none!important}body{background:#fff;color:#000}.card{break-inside:avoid;border-color:#999}}
+</style>
+</head>
+<body>
+<main><div id="app"></div><div id="live" class="sr" role="status" aria-live="polite"></div></main>
+<script>
+const DISC="This app provides general information based on current AAP and NIAID guidance. It does not replace advice from your child’s pediatrician, who should be consulted before introducing foods, especially for infants with severe eczema, egg allergy, or a family history of food allergy.";
+const RD=["Sits upright with little or no support","Holds head and neck up steadily","Shows interest in food (watches it, reaches for it)","Moves food from the front to the back of the mouth instead of pushing it out"];
+const ST=[
+{t:"Stage 1 · around 6 months",n:"Start with iron-rich foods, since iron stores from birth decline around 4 to 6 months. Solids add to breast milk or formula and don’t replace it. Rice cereal shouldn’t be the only cereal offered (arsenic).",f:[["oat","Iron-fortified oat or barley infant cereal"],["meat","Pureed or well-cooked meat, poultry or fish"],["bean","Mashed or pureed beans and lentils"],["yolk","Egg yolk (yolk alone doesn’t count as introducing egg; see Allergens tab)"],["sp","Sweet potato"],["sq","Squash"],["pea","Peas"],["gb","Green beans"],["av","Avocado"],["ban","Banana"],["pear","Pear"],["app","Apple, cooked and pureed"],["car","Carrots*"]]},
+{t:"Stage 2 · around 7 to 8 months",n:"Thicker purées, soft mashes and soft finger foods. Introduce common allergens now if not already done (see Allergens tab).",f:[["thk","Thicker purées"],["msh","Soft mashes"],["cv","Well-cooked soft vegetables"],["rf","Ripe soft fruit"],["tofu","Tofu (soy)"],["yog","Whole-milk yogurt (milk)"],["chs","Cheese (milk)"],["pas","Well-cooked pasta (wheat)"]]},
+{t:"Stage 3 · around 9 to 12 months",n:"Chopped and mashed table foods with more texture variety, and continued iron-rich foods.",f:[["chp","Chopped and mashed table foods"],["txt","More texture variety"],["brd","Whole-grain bread (wheat)"],["ir3","Continued iron-rich foods"]]}];
+const AL=[
+["milk","Milk (dairy)","yogurt, cheese, butter, ghee, whey, casein, many baked goods","Plain whole-milk yogurt or a little soft cheese. Cow’s milk as a drink waits until 12 months."],
+["egg","Egg","mayonnaise, baked goods, fresh pasta, batter coatings","Well-cooked scrambled or hard-boiled egg, mashed and thinned if needed."],
+["pnut","Peanut","peanut butter, peanut flour, peanut oil, sauces, “natural flavoring”, granola bars","Thin, smooth peanut butter or peanut powder stirred into a purée or thin oatmeal. Never whole peanuts or spoonfuls of thick peanut butter."],
+["tree","Tree nuts","almond, cashew and walnut butters, nut flours, pesto, “natural flavoring”","Smooth nut butter thinned into a purée, or finely ground nut powder mixed in."],
+["wht","Wheat","bread, pasta, couscous, many cereals, soy sauce","Wheat infant cereal, soft well-cooked pasta, or a toast strip."],
+["soy","Soy","tofu, edamame, soy sauce, miso, soy lecithin","Mashed soft tofu or well-cooked mashed edamame."],
+["fish","Fish","fish sauce, Worcestershire sauce, broths, surimi","Well-cooked, boneless fish flaked into a purée."],
+["shell","Shellfish","shrimp paste, seafood broths, imitation seafood, fish sauce","Well-cooked shellfish, finely minced into a purée."],
+["ses","Sesame","tahini, hummus, sesame oil, bagels and buns, some crackers","Thinned tahini stirred into yogurt or a purée."]];
+const SL={n:"Not yet introduced",i:"Introduced",r:"Reaction noticed",g:"Regular intake"};
+const FL={loved:"loved it",neutral:"neutral",disliked:"disliked (not yet accepted)",reaction:"reaction noticed"};
+const PL={i:[["oat","Iron-fortified oat or barley cereal"],["meat","Soft-cooked chicken, turkey or beef"],["bean","Mashed beans or lentils"]],v:[["sp","sweet potato"],["sq","squash"],["pea","peas"],["gb","green beans"]],f:[["ban","banana"],["pear","pear"],["app","cooked apple"],["av","avocado"]]};
+const FA={tofu:"soy",yog:"milk",chs:"milk",pas:"wht",brd:"wht"};
+const MG=[["b","Right before a milk feed"],["1","Within 1 hour after a milk feed"],["2","1 to 2 hours after a milk feed"],["3","More than 2 hours after a milk feed"]],NP=[["b","Within 1 hour before a nap"],["a","Within 1 hour after a nap"],["n","Not close to a nap"]];
+const TB=[["c","Checklist"],["a","Allergens"],["m","Meal Plan"],["p","Pediatrician Prep"]];
+const INFO=`<section class="card er"><h2>Do not give before 12 months</h2><ul><li>Honey in any form (infant botulism risk)</li><li>Whole cow’s milk as a main drink (small amounts in cooking, yogurt and cheese are fine)</li><li>Added salt or sugar</li><li>Juice (AAP advises avoiding it in the first year)</li><li>Whole nuts, whole grapes, popcorn, hard raw vegetables and other choking hazards</li></ul></section>
+<section class="card"><h2>Feeding cues</h2><p><b>Hungry:</b> leaning forward, opening the mouth, reaching for food, getting excited.</p><p><b>Full:</b> turning away, closing the mouth, pushing food out, leaning back, playing with food.</p><p>Never pressure your baby to finish.</p></section>
+<section class="card"><h2>Gagging vs. choking</h2><div class="tier wn"><b>Gagging:</b> loud. Baby coughs, often pushes food forward, and it usually resolves on its own. Stay calm and close.</div><div class="tier er"><b>Choking:</b> silent. Baby can’t cry or cough effectively and may turn pale or blue. Call emergency services and start infant choking first aid right away.</div><p>Take an infant CPR and choking class: <a href="https://www.redcross.org" target="_blank" rel="noopener">American Red Cross</a> or <a href="https://cpr.heart.org" target="_blank" rel="noopener">American Heart Association</a>.</p></section>
+<section class="card"><h2>Food safety</h2><ul><li>Store homemade purées in the refrigerator for 1 to 2 days, or freeze them in cube trays.</li><li>Throw away leftovers from your baby’s dish instead of saving them.</li><li>Reheat until steaming hot, stir well to remove hot spots (microwaves create them), and let it cool before serving.</li></ul></section>
+<section class="card"><h2>Water and cups</h2><p>Small sips of water are generally fine after about 6 months. Next step: offer an open cup or a straw cup with meals.</p></section>
+<section class="card"><h2>Self-feeding and development</h2><ul><li><b>Early on, around 6 months:</b> grasps with the whole hand and brings things to the mouth. Offer soft, finger-length strips.</li><li><b>Later in the first year:</b> moves toward a thumb-and-finger (pincer) grasp. Offer small, soft pieces once your baby can pick them up.</li><li><b>Toward 12 months:</b> practices with a spoon and cup. Offer chopped and mashed table foods.</li></ul><p>Match textures to your baby’s skills, not just their age.</p></section>`;
+let S={b:{m:6,f:"",set:false,ok:false,conf:false,rd:[]},fd:{},al:{},risk:{ecz:false,egg:false,fam:false},log:[],gr:[],plan:null,tab:"c",ld:{},pm:{},rt:[],diet:"",cf:[]};
+const S0=JSON.stringify(S);try{const o=JSON.parse(localStorage.getItem("ft1"));if(o)Object.assign(S,o)}catch(e){}
+let kf=null,X="",ER=0,SOK=true;try{localStorage.setItem("ft1t","1");localStorage.removeItem("ft1t")}catch(e){SOK=false}
+const $=s=>document.querySelector(s),save=()=>{try{localStorage.setItem("ft1",JSON.stringify(S))}catch(e){}},
+esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),
+td=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")},
+dd=(a,b)=>Math.round((new Date(b+"T00:00:00")-new Date(a+"T00:00:00"))/864e5),
+fid=(k,id="",f="")=>`data-k="${k}" data-id="${esc(id)}" data-f="${f}" data-fid="${k}|${esc(id)}|${f}"`,
+say=m=>{$("#live").textContent="";setTimeout(()=>$("#live").textContent=m,50)},
+ag=()=>{const b=S.b;return b.m+(b.at?Math.floor(dd(b.at,td())/30.44):0)},
+sn=()=>ag()<7?0:ag()<9?1:2,
+anyRisk=()=>S.risk.ecz||S.risk.egg||S.risk.fam,
+opts=(l,v)=>l.map(o=>`<option value="${o[0]}" ${v==o[0]?"selected":""}>${o[1]}</option>`).join("");
+
+function setup(){const b=S.b;return `<section class="card"><h1>First Foods Tracker</h1><p>Set up your baby’s details. Everything stays on this device.</p>
+<label>Baby’s age in months <input type="number" min="0" max="12" inputmode="numeric" ${fid("m")} value="${b.m}"></label>
+<fieldset><legend>Feeding method</legend>${["Breastfed","Formula-fed","Combination"].map(x=>`<label><input type="radio" name="fm" value="${x}" ${fid("f",x)} ${b.f==x?"checked":""}>${x}</label>`).join("")}</fieldset>
+<h2>Readiness check</h2><p>Solids typically start around 6 months and not before 4 months. Readiness matters more than age. Check each sign your baby shows:</p>
+${RD.map((x,i)=>`<label><input type="checkbox" ${fid("rd",i)} ${b.rd[i]?"checked":""}>${x}</label>`).join("")}
+<button class="p" data-a="go" data-fid="go">Continue</button></section>`}
+
+function hold(){const lo=S.b.m<4;return `<section class="card wn"><h1>Talk to your pediatrician first</h1><p>${lo?"Solids aren’t recommended before 4 months. Breast milk or formula is all the nutrition your baby needs right now.":S.b.m<6?"Solids typically start around 6 months. Before then, your baby needs your pediatrician’s okay, even when readiness signs are there.":"Solids typically start around 6 months, and readiness matters more than age. Based on your answers, check with your pediatrician before starting."}</p>${lo?"":`<p><button class="p" data-a="ok" data-fid="ok">My pediatrician confirmed my baby is ready</button></p>`}<button data-a="back" data-fid="back">Change my answers</button></section>`}
+
+function food(x){const id=x[0],d=S.fd[id]||{},a=d.att||0,pl=a==1?"":"s",lk=anyRisk()&&id=="yolk"&&!d.done;let st="";
+if(lk)st="High-risk pathway is on. Ask your pediatrician before offering egg.";else if(d.react=="disliked")st=`Not yet accepted (${a} attempt${pl}). Keep offering. Many babies need 10 or more tries.`;
+else if(d.react=="reaction")st="Reaction noticed. See the reaction guidance on the Allergens tab and tell your pediatrician.";
+else if(d.done)st=`Tried (${a} attempt${pl}).`;
+return `<div class="f" role="group" aria-label="${esc(x[1])}"><label><input type="checkbox" ${fid("fd",id,"done")} ${d.done?"checked":""} ${lk?"disabled":""}><b>${x[1]}</b></label>
+<div class="row"><label>Date tried <input type="date" ${fid("fd",id,"date")} value="${esc(d.date)}"></label>
+<label>Reaction <select ${fid("fd",id,"react")}>${opts([["","Not recorded"],["loved","Loved it"],["neutral","Neutral"],["disliked","Disliked"],["reaction","Reaction noticed"]],d.react||"")}</select></label>
+<span>Attempts: <b>${a}</b> <button data-a="att" data-id="${id}" data-fid="att|${id}" ${lk?"disabled":""} aria-label="Add one attempt for ${esc(x[1])}">+1</button></span></div>
+<label>Notes <input type="text" ${fid("fd",id,"notes")} value="${esc(d.notes)}"></label>${st?`<p class="m">${st}</p>`:""}</div>`}
+
+function checklist(){const f=S.b.f=="Formula-fed";
+let h=`<section class="card"><h2>Iron and vitamin D</h2><p>${f?"Formula provides iron and vitamin D. Your pediatrician should still confirm the plan.":"Talk with your pediatrician about iron supplements (AAP guidance suggests they may be needed from about 4 months unless your baby gets enough iron-rich foods) and vitamin D, which is typically recommended for breastfed babies."}</p></section>
+<section class="card wn"><h2>One new food at a time</h2><p>Wait 2 to 3 days before adding another new food so any reaction can be traced to its source.</p>${anyRisk()?`<p><b>High-risk pathway is on.</b> Ask your pediatrician before offering egg or peanut. See the Allergens tab.</p>`:""}</section>`;
+ST.forEach(s=>{const n=s.f.filter(x=>(S.fd[x[0]]||{}).done).length;h+=`<section class="card"><h2>${s.t}</h2><p class="m">${s.n}</p><p><b>${n} of ${s.f.length} foods tried</b></p>${s.f.map(food).join("")}</section>`});
+if(S.cf.length)h+=`<section class="card"><h2>Family foods</h2><p class="m">Foods you added. Introduce each as a new food, one at a time.</p>${S.cf.map(x=>food([x[0],x[1]])).join("")}</section>`;
+return h+`<p class="m">*Carrots, beets, turnips, collard greens and spinach are safer from commercial sources before 12 months because they are screened for nitrates.</p>`+INFO}
+
+function allergens(){const r=S.risk,lk=anyRisk();
+let h=`<section class="card"><h2>High-risk pathway</h2><p class="m">Select any that apply:</p>${[["ecz","Severe eczema"],["egg","Known egg allergy"],["fam","Family history of food allergy"]].map(x=>`<label><input type="checkbox" ${fid("risk","",x[0])} ${r[x[0]]?"checked":""}>${x[1]}</label>`).join("")}${lk?`<div class="tier er"><b>Discuss allergen introduction with your pediatrician or allergist before starting, as they may recommend a supervised introduction or testing. Do not introduce peanut or egg at home without guidance.</b></div>`:""}</section>`;
+const ds=AL.map(a=>S.al[a[0]]).filter(o=>o&&o.d&&o.s!="n").map(o=>o.d).sort(),last=ds[ds.length-1];
+let c="Introduce one new allergen at a time, 2 to 3 days apart.";
+if(last){const n=3-dd(last,td());c=n>0?`Next new allergen suggested in ${n} day${n==1?"":"s"} (3 days after the last one, on ${last}).`:"You can offer the next new allergen whenever your baby is well."}
+h+=`<section class="card ok"><h2>Next introduction</h2><p><b>${c}</b></p><p class="m">Guidance is to offer these around 6 months alongside other solids, not delay them, once your pediatrician agrees your baby is ready.</p></section>`;
+h+=`<section class="card"><h2>If you see a reaction</h2><div class="tier ok"><b>Watch and report:</b> a mild rash or hives around the mouth. Log it and tell your pediatrician.</div><div class="tier wn"><b>Call the pediatrician promptly:</b> hives that spread, vomiting, or symptoms that persist.</div><div class="tier er"><b>Call 911 or local emergency services immediately:</b> swelling of the face, lips or tongue, trouble breathing, wheezing, repeated vomiting, a pale or limp appearance, or fainting.</div></section>`;
+AL.forEach(a=>{const s=S.al[a[0]]||{s:"n"},lock=lk&&(a[0]=="pnut"||a[0]=="egg");
+h+=`<section class="card" role="group" aria-label="${a[1]}"><h3>${a[1]}</h3><p><b>Hidden sources:</b> ${a[2]}</p><p><b>How to offer:</b> ${lock?"Ask your pediatrician or allergist first.":a[3]}</p>
+<label>Status <select ${fid("al",a[0],"s")}>${opts(Object.entries(SL),s.s)}</select></label>${s.s!="n"?`<label>${s.s=="i"?"Introduced on":"Date"} <input type="date" ${fid("al",a[0],"d")} value="${esc(s.d)}"></label>`:""}
+<p class="m">Once introduced, offer about 2 to 3 times a week in an age-appropriate form so exposure continues as part of a varied diet.</p></section>`});
+const l=S.ld;
+return h+`<section class="card"><h2>Reaction log</h2><div class="row"><label>Date <input type="date" ${fid("ld","","d")} value="${esc(l.d||td())}"></label><label>Time <input type="time" ${fid("ld","","t")} value="${esc(l.t)}"></label></div><label>Food <input type="text" ${fid("ld","","fo")} value="${esc(l.fo)}"></label><label>Symptoms <input type="text" ${fid("ld","","sy")} value="${esc(l.sy)}"></label><label>What was done <input type="text" ${fid("ld","","ac")} value="${esc(l.ac)}"></label><button class="p" data-a="addlog" data-fid="addlog">Add entry</button>
+${S.log.map(x=>`<p class="f">${esc(x.d)} ${esc(x.t)}: <b>${esc(x.fo)}</b><br>Symptoms: ${esc(x.sy)}<br><span class="m">Done: ${esc(x.ac)}</span></p>`).join("")}${S.log.length?`<p><button data-a="cplog" data-fid="cplog">Copy log as text</button></p>`:""}</section>`}
+
+const tex=d=>{const s=sn();return s==0?"Purée day":s==1?(d%2?"Purée and mash day":"Soft finger food day"):"Soft finger food day"},
+pp=k=>[...PL[k],...S.cf.filter(x=>x[2]==k).map(x=>[x[0],x[1]])],
+pk=(l,av)=>{const a=l.filter(x=>av.has(x[0]));return a.length?a[Math.floor(Math.random()*a.length)][1]:null},
+mk=(i,av,d)=>{const I=pp("i"),o=[["oat","meat","bean"],d%2?["bean","meat","oat"]:["meat","bean","oat"],d%2?["meat","bean","oat"]:["bean","meat","oat"]][i],ir=i==3?null:((o.map(id=>I.find(x=>x[0]==id)).find(x=>x&&av.has(x[0]))||[])[1]||pk(I,av)),p=pk(i%3==0?pp("f"):pp("v"),av)||pk([...pp("f"),...pp("v")],av);return ["Breakfast","Lunch","Dinner","Snack"][i]+": "+([ir,p].filter(Boolean).join(" with ")||"milk feed only")};
+function gen(){const rem=anyRisk()?[]:AL.filter(a=>(S.al[a[0]]||{s:"n"}).s=="n").map(a=>a[0]),sh=l=>l.slice().sort(()=>Math.random()-.5),av=new Set(Object.keys(S.fd).filter(k=>S.fd[k].done)),nw=[...sh(pp("i")),...sh(pp("v")),...sh(pp("f"))].filter(x=>!av.has(x[0])&&!(S.diet=="vegetarian"&&x[0]=="meat"));let k=0,j=0;
+return {v:3,d:[0,1,2,3,4,5,6].map(d=>{const a=d==3&&rem[k]?rem[k++]:null,nf=[0,3,5].includes(d)&&!a?nw[j++]:null;if(nf)av.add(nf[0]);const o=new Set(av);if(S.diet=="vegetarian"||(S.diet=="kosher"&&a=="milk"))o.delete("meat");return {nf:nf?nf[1]:null,a,av:[...o],x:[0,0,0,0],s:[0,1,2,3].map(i=>mk(i,o,d))}})}}
+function meals(){if(!S.plan||S.plan.v!=3)S.plan=gen();
+let h=`<section class="card"><h2>7-day plan</h2><p>Breast milk or formula is still the main source of nutrition. Keep up your usual milk feeds${S.pm.mk?` (${esc(S.pm.mk)} a day)`:""}, and ask your pediatrician how many are right for your baby. Every day includes an iron-rich food.</p>${anyRisk()?`<p><b>High-risk pathway is on, so no allergens are scheduled.</b> Talk with your pediatrician first.</p>`:`<p class="m">Only one new item (a food or an allergen) appears every 2 to 3 days. The other meals use foods already tried.</p>`}<div class="row np"><button class="p" data-a="regen" data-fid="regen">Regenerate week</button><button data-a="print" data-fid="print">Print plan</button><button data-a="cpplan" data-fid="cpplan">Copy plan as text</button></div><p class="m np">If printing doesn’t open here, copy the plan as text instead.</p></section>`;
+h+=dietcard();
+S.plan.d.forEach((d,i)=>{const a=d.a&&AL.find(x=>x[0]==d.a);
+h+=`<section class="card"><h3>Day ${i+1}: ${tex(i)}</h3>${d.s.map((t,j)=>`<div class="row"><label style="flex:1 1 200px"><input type="checkbox" ${fid("pd",i,j)} ${d.x[j]?"checked":""}>${esc(t)}</label><button class="np" data-a="swap" data-id="${i}" data-j="${j}" data-fid="swap|${i}|${j}" aria-label="Swap ${esc(t)}">Swap</button></div>`).join("")}${d.nf?`<div class="tier wn"><b>New food today: ${d.nf}.</b> Offer it on its own, then wait 2 to 3 days before another new food.</div>`:""}${a?`<div class="tier wn"><b>New allergen today: ${a[1]}.</b> ${a[3]}${(S.al[a[0]]||{s:"n"}).s!="n"?` Status: ${SL[S.al[a[0]].s]}.`:""}</div>`:""}</section>`});
+return h+routine()}
+
+function qs(){const q=[S.b.f=="Formula-fed"?"Does our formula cover iron and vitamin D, or is anything else needed?":"Does my baby need an iron supplement and vitamin D drops?"];
+if(AL.some(a=>(S.al[a[0]]||{s:"n"}).s=="n"))q.push("What is our plan for introducing the allergens we haven’t started?");
+if(S.log.length||AL.some(a=>(S.al[a[0]]||{}).s=="r")||Object.values(S.fd).some(d=>d.react=="reaction"))q.push("Can we review the reactions we noticed and decide what to do next?");
+if(Object.values(S.fd).some(d=>d.react=="disliked"))q.push("Some foods aren’t accepted yet. Is that normal for my baby?");
+q.push("Do you have any concerns about my baby’s feeding or growth?");return q}
+function sum(){const L=[],p=S.pm;
+L.push(`Visit summary: baby ${ag()} months, ${S.b.f}. Prepared ${td()}.`,"","FOODS INTRODUCED");let n=0;
+ST.forEach(s=>s.f.forEach(x=>{const d=S.fd[x[0]];if(d&&(d.done||d.att)){n++;L.push(`- ${x[1].replace(/\*/g,"")}: ${d.date||"date not set"}, ${d.att||0} attempt(s), ${FL[d.react]||"no reaction recorded"}${d.notes?" ("+d.notes+")":""}`)}}));if(!n)L.push("- none recorded");
+L.push("","ALLERGENS");AL.forEach(a=>{const s=S.al[a[0]]||{s:"n"};L.push(`- ${a[1]}: ${SL[s.s]}${s.d?" ("+s.d+")":""}`)});
+L.push("","FEEDING AND ROUTINE",`- Milk feeds per day: ${p.mk||"not entered"}`,`- Solid meals per day: ${p.sl||"not entered"}`,`- Routine notes: ${p.rn||"none"}`,`- Meal timing: ${pat()}`);
+L.push("","GROWTH");S.gr.length?S.gr.forEach(g=>L.push(`- ${g.d}: weight ${g.w||"n/a"}, length ${g.l||"n/a"}`)):L.push("- none entered");
+L.push("","REACTION LOG");S.log.length?S.log.forEach(x=>L.push(`- ${x.d} ${x.t}: ${x.fo}; ${x.sy}; ${x.ac}`)):L.push("- none");
+L.push("","QUESTIONS TO ASK");qs().forEach(q=>L.push("- "+q));return L.join("\n")}
+function prep(){const p=S.pm,l=S.ld;
+return `<section class="card"><h2>Feeding and routine</h2><div class="row"><label>Milk feeds per day <input type="text" ${fid("pm","","mk")} value="${esc(p.mk)}"></label><label>Solid meals per day <input type="text" ${fid("pm","","sl")} value="${esc(p.sl)}"></label></div><label>Routine notes (when meals happen compared with milk feeds and naps) <textarea rows="3" ${fid("pm","","rn")}>${esc(p.rn)}</textarea></label></section>
+<section class="card"><h2>Growth log</h2><div class="row"><label>Date <input type="date" ${fid("ld","","gd")} value="${esc(l.gd||td())}"></label><label>Weight (e.g. 17 lb 4 oz) <input type="text" ${fid("ld","","gw")} value="${esc(l.gw)}"></label><label>Length (e.g. 27 in) <input type="text" ${fid("ld","","gl")} value="${esc(l.gl)}"></label></div><button class="p np" data-a="addgr" data-fid="addgr">Add measurement</button>${S.gr.map(g=>`<p class="f">${esc(g.d)}: ${esc(g.w)} · ${esc(g.l)}</p>`).join("")}</section>
+<section class="card"><h2>Visit summary</h2><div class="sum">${esc(sum())}</div><div class="row np"><button class="p" data-a="cpsum" data-fid="cpsum">Copy summary</button><button data-a="print" data-fid="print">Print</button></div><p class="m np">If printing doesn’t open here, use Copy summary and paste it into a document.</p></section>
+<section class="card wn"><h2>When to call the pediatrician</h2><ul><li>Refusing most foods after several weeks</li><li>Gagging that doesn’t resolve</li><li>Persistent constipation or diarrhea</li><li>Hives or eczema flares after new foods</li><li>Weight concerns</li><li>Stool that looks very different from usual</li></ul></section>${datasec()}`}
+
+function render(){const b=S.b;let h=`<div class="disc">${DISC}</div>${SOK?"":`<div class="tier er"><b>This page can’t save your entries in this browser.</b> They will be lost when you close it. Use “Copy backup” on the Pediatrician Prep tab often.</div>`}`;
+if(!b.set)h+=setup();else if(!b.ok)h+=hold();else h+=`<header class="row"><h1 style="flex:1">First Foods Tracker</h1><button class="np" data-a="back" data-fid="back">Edit baby details</button></header><p class="m">${ag()} months · ${esc(b.f)}</p><nav role="tablist" aria-label="Sections">${TB.map(t=>`<button role="tab" id="tab-${t[0]}" aria-controls="panel" tabindex="${S.tab==t[0]?0:-1}" aria-selected="${S.tab==t[0]}" data-a="tab" data-id="${t[0]}" data-fid="tab|${t[0]}">${t[1]}</button>`).join("")}</nav><div role="tabpanel" id="panel" aria-labelledby="tab-${S.tab}" tabindex="0">${({c:checklist,a:allergens,m:meals,p:prep})[S.tab]()}</div>`;
+if(X)h+=`<section class="card"><h2>Select and copy this text</h2><textarea readonly rows="8">${esc(X)}</textarea></section>`;
+$("#app").innerHTML=h}
+function R(){save();render();if(kf){const e=document.querySelector('[data-fid="'+kf+'"]');e&&e.focus()}kf=null}
+function syncAl(id,f,v,o){const k=FA[id]||(id=="yolk"?"egg":null);if(!k)return;const a=S.al[k]=S.al[k]||{s:"n"};if(f=="done"&&v&&FA[id]&&a.s=="n"){a.s="i";a.d=o.date}if(f=="react"&&v=="reaction")a.s="r"}
+function pat(){const c=S.rt.filter(r=>{const n=dd(r.d,td());return n>=0&&n<7}),cn=(k,L)=>L.map(o=>{const q=c.filter(r=>r[k]==o[0]).length;return q?`${o[1]}: ${q}`:""}).filter(Boolean).join("; ");return c.length?`Last 7 days: ${c.length} meals on ${new Set(c.map(r=>r.d)).size} days. Milk timing: ${cn("g",MG)}. Nap timing: ${cn("n",NP)}.`:"No meals logged in the last 7 days."}
+function routine(){const l=S.ld;return `<section class="card"><h2>Mealtime routine</h2><p class="m">Log when meals happen compared with milk feeds and naps to see your baby’s pattern.</p><div class="row"><label>Date <input type="date" ${fid("ld","","rd")} value="${esc(l.rd||td())}"></label><label>Time <input type="time" ${fid("ld","","rtm")} value="${esc(l.rtm)}"></label></div><div class="row"><label>Meal <select ${fid("ld","","rm")}>${opts(["Breakfast","Lunch","Dinner","Snack"].map(x=>[x,x]),l.rm||"Breakfast")}</select></label><label>Milk feed timing <select ${fid("ld","","rg")}>${opts(MG,l.rg||"b")}</select></label><label>Nap timing <select ${fid("ld","","rn")}>${opts(NP,l.rn||"n")}</select></label></div><button class="p np" data-a="addrt" data-fid="addrt">Log meal</button><p><b>${pat()}</b></p>${S.rt.slice(0,8).map(x=>`<p class="f">${esc(x.d)} ${esc(x.t)} ${esc(x.m)}: ${(MG.find(o=>o[0]==x.g)||[0,""])[1]}; ${(NP.find(o=>o[0]==x.n)||[0,""])[1]}</p>`).join("")}</section>`}
+function dietcard(){return `<section class="card"><h2>Family foods and diet</h2><label>Dietary preference <select ${fid("diet")}>${opts([["","No preference"],["vegetarian","Vegetarian"],["halal","Halal"],["kosher","Kosher"]],S.diet)}</select></label>${S.diet=="vegetarian"?`<p class="m">No meat is scheduled. Ask your pediatrician about getting enough iron.</p>`:S.diet=="halal"?`<p class="m">Choose halal-certified meat and broths.</p>`:S.diet=="kosher"?`<p class="m">Choose kosher meat. On milk-introduction days the plan avoids meat so dairy and meat stay separate.</p>`:""}<div class="row"><label>Add a food from your family’s traditions <input type="text" ${fid("ld","","cn")} value="${esc(S.ld.cn)}"></label><label>Type <select ${fid("ld","","ct")}>${opts([["i","Iron-rich"],["v","Vegetable"],["f","Fruit"]],S.ld.ct||"i")}</select></label></div><button class="np" data-a="addcf" data-fid="addcf">Add food</button><p class="m">Added foods join the checklist and the plan as new foods. Make sure each is safe for your baby’s age, and track any major allergen on the Allergens tab.</p>${S.cf.map(x=>`<p>${esc(x[1])} <button class="np" data-a="rmcf" data-id="${x[0]}" data-fid="rmcf|${x[0]}" aria-label="Remove ${esc(x[1])}">Remove</button></p>`).join("")}</section>`}
+function datasec(){return `<section class="card np"><h2>Your data</h2><p class="m">Stored only in this browser. Browsers can clear site data, so copy a backup now and then.</p><button data-a="cpbk" data-fid="cpbk">Copy backup</button><label>Restore from a backup <textarea rows="3" ${fid("ld","","bk")}>${esc(S.ld.bk)}</textarea></label><button data-a="rsbk" data-fid="rsbk">Restore</button>${ER?`<div class="tier er"><b>Erase everything on this device?</b> This can’t be undone.</div><button data-a="er2" data-fid="er2">Yes, erase</button> <button data-a="er0" data-fid="er0">Cancel</button>`:`<p><button data-a="er1" data-fid="er1">Erase all data</button></p>`}</section>`}
+function cp(t){const f=()=>{X=t;R();say("Select the text below to copy it.")};try{navigator.clipboard.writeText(t).then(()=>say("Copied to clipboard."),f)}catch(e){f()}}
+
+const H={
+m:(d,v,t)=>{const n=Math.max(0,Math.min(12,Math.round(+v||0)));S.b.m=n;t.value=n;save()},
+f:(d,v)=>{S.b.f=v;R()},
+rd:(d,v)=>{S.b.rd[d.id]=v;save()},
+fd:(d,v)=>{const o=S.fd[d.id]=S.fd[d.id]||{};o[d.f]=v;if(d.f=="done"&&v){o.date=o.date||td();o.att=Math.max(o.att||0,1)}syncAl(d.id,d.f,v,o);d.f=="date"||d.f=="notes"?save():R()},
+al:(d,v)=>{const o=S.al[d.id]=S.al[d.id]||{s:"n"};o[d.f]=v;if(d.f=="s"){if(v=="n")delete o.d;else o.d=o.d||td()}d.f=="d"?save():R()},
+diet:(d,v)=>{S.diet=v;S.plan=null;R()},
+risk:(d,v)=>{S.risk[d.f]=v;S.plan=null;R();say(v?"High-risk pathway on. Talk with your pediatrician before offering peanut or egg.":"High-risk option cleared.")},
+ld:(d,v)=>{S.ld[d.f]=v;save()},
+pm:(d,v)=>{S.pm[d.f]=v;save()},
+pd:(d,v)=>{S.plan.d[d.id].x[d.f]=v?1:0;save()}};
+const A={
+tab:d=>{S.tab=d.id;X="";R()},
+go:()=>{const b=S.b;if(!b.f)return say("Choose a feeding method first.");b.set=true;b.at=td();b.ok=b.m>=6?(b.conf||RD.every((_,i)=>b.rd[i])):b.m>=4&&!!b.conf;R()},
+ok:()=>{S.b.conf=true;S.b.ok=true;R()},
+back:()=>{S.b.m=Math.min(12,ag());S.b.at=td();S.b.set=false;S.b.ok=false;R()},
+att:d=>{const o=S.fd[d.id]=S.fd[d.id]||{};o.att=(o.att||0)+1;o.date=o.date||td();R();say("Attempts: "+o.att)},
+regen:()=>{S.plan=gen();R();say("New week generated.")},
+swap:d=>{const p=S.plan.d[d.id];p.s[d.j]=mk(+d.j,new Set(p.av||[]),+d.id);p.x[d.j]=0;R()},
+addlog:()=>{const l=S.ld;if(!l.fo)return say("Enter the food first.");S.log.unshift({d:l.d||td(),t:l.t||"",fo:l.fo,sy:l.sy||"",ac:l.ac||""});["t","fo","sy","ac"].forEach(k=>delete l[k]);R();say("Reaction entry added.")},
+addgr:()=>{const l=S.ld;if(!l.gw&&!l.gl)return say("Enter a weight or length first.");S.gr.push({d:l.gd||td(),w:l.gw||"",l:l.gl||""});delete l.gw;delete l.gl;R();say("Measurement added.")},
+cplog:()=>cp(S.log.map(x=>`${x.d} ${x.t} | ${x.fo} | ${x.sy} | ${x.ac}`).join("\n")),
+cpsum:()=>cp(sum()),
+cpplan:()=>cp(S.plan.d.map((d,i)=>`Day ${i+1}: ${tex(i)}\n`+d.s.join("\n")+(d.nf?`\nNew food: ${d.nf}`:"")+(d.a?`\nNew allergen: ${AL.find(x=>x[0]==d.a)[1]}`:"")).join("\n\n")),
+addcf:()=>{const l=S.ld;if(!l.cn||!l.cn.trim())return say("Enter a food name first.");S.cf.push(["cf"+Date.now(),l.cn.trim(),l.ct||"i"]);delete l.cn;S.plan=null;R();say("Food added to your checklist and plan.")},
+rmcf:d=>{S.cf=S.cf.filter(x=>x[0]!=d.id);S.plan=null;R()},
+addrt:()=>{const l=S.ld;S.rt.unshift({d:l.rd||td(),t:l.rtm||"",m:l.rm||"Breakfast",g:l.rg||"b",n:l.rn||"n"});R();say("Meal logged.")},
+cpbk:()=>cp(JSON.stringify(S)),
+rsbk:()=>{try{const o=JSON.parse(S.ld.bk||"");if(!o||!o.b||!o.fd)throw 0;Object.assign(S,o);S.ld={};R();say("Backup restored.")}catch(e){say("That doesn’t look like a valid backup.")}},
+er1:()=>{ER=1;R()},
+er0:()=>{ER=0;R()},
+er2:()=>{try{localStorage.removeItem("ft1")}catch(e){}S=JSON.parse(S0);ER=0;X="";R();say("All data erased.")},
+print:()=>window.print()};
+document.addEventListener("change",e=>{const t=e.target,d=t.dataset;if(!d||!H[d.k])return;kf=document.activeElement===t?d.fid:null;H[d.k](d,t.type=="checkbox"?t.checked:t.value,t)});
+document.addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(!t||!A[t.dataset.a])return;kf=t.dataset.fid||null;A[t.dataset.a](t.dataset)});
+document.addEventListener("keydown",e=>{const t=e.target;if(!t.getAttribute||t.getAttribute("role")!="tab")return;const i=TB.findIndex(x=>x[0]==S.tab),n={ArrowRight:i+1,ArrowLeft:i-1,Home:0,End:TB.length-1}[e.key];if(n==null)return;e.preventDefault();S.tab=TB[(n+TB.length)%TB.length][0];X="";kf="tab|"+S.tab;R()});
+render();
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
